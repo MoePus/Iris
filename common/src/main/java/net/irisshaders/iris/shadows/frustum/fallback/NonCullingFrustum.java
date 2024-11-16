@@ -22,10 +22,6 @@ public class NonCullingFrustum extends Frustum implements ViewportProvider, net.
 		return false;
 	}
 
-	public boolean isVisible(AABB box) {
-		return true;
-	}
-
 	@Override
 	public void prepare(double d, double e, double f) {
 		this.position.set(d, e, f);
@@ -33,7 +29,11 @@ public class NonCullingFrustum extends Frustum implements ViewportProvider, net.
 
 	@Override
 	public Viewport sodium$createViewport() {
-		return new Viewport(this, position);
+		return new Viewport(this, this.position);
+	}
+
+	public boolean isVisible(AABB box) {
+		return true;
 	}
 
 	@Override
