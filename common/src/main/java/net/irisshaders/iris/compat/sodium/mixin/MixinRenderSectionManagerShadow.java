@@ -1,7 +1,5 @@
 package net.irisshaders.iris.compat.sodium.mixin;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
 import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
@@ -10,11 +8,10 @@ import net.caffeinemc.mods.sodium.client.render.chunk.TaskQueueType;
 import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.SortedRenderLists;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.TreeSectionCollector;
-import net.caffeinemc.mods.sodium.client.render.chunk.lists.VisibleChunkCollectorAsync;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegionManager;
 import net.caffeinemc.mods.sodium.client.render.chunk.tree.RemovableMultiForest;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
-import net.irisshaders.iris.compat.sodium.mixinterface.ShadowRenderRegion;
+import net.irisshaders.iris.mixinterface.ShadowRenderRegion;
 import net.irisshaders.iris.shadows.ShadowRenderingState;
 import net.minecraft.client.Camera;
 import org.jetbrains.annotations.NotNull;
@@ -83,7 +80,7 @@ public abstract class MixinRenderSectionManagerShadow {
 		if (!ShadowRenderingState.areShadowsCurrentlyBeingRendered()) {
 			if (this.renderListStateIsShadow) {
 				for (var region : this.regions.getLoadedRegions()) {
-					region.swapToRegularRenderList();
+					((net.irisshaders.iris.mixinterface.ShadowRenderRegion) region).swapToRegularRenderList();
 				}
 				this.renderListStateIsShadow = false;
 			}

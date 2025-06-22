@@ -303,7 +303,7 @@ public class ShadowRenderer {
 		} else {
 			BoxCuller boxCuller;
 
-			boolean hasSafeZone = packCullingState == ShadowCullState.ADVANCED_SAFE_ZONE;
+			boolean hasSafeZone = packCullingState == ShadowCullState.SAFE_ZONE;
 
 			// Assume render multiplier is meant to be 1 if reversed culling is on
 			if (hasSafeZone && renderMultiplier < 0) renderMultiplier = 1.0f;

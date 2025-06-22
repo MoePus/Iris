@@ -65,7 +65,7 @@ dependencies {
     addRuntimeFabricModule("fabric-rendering-fluids-v1")
     addRuntimeFabricModule("fabric-resource-loader-v0")
 
-    modImplementation(SODIUM_DEPENDENCY_FABRIC) {
+    implementation(SODIUM_DEPENDENCY_FABRIC) {
         isChanging = true
     }
     implementAndInclude("org.antlr:antlr4-runtime:4.13.1")
