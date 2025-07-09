@@ -7,7 +7,7 @@ plugins {
 
 repositories {
     maven("https://maven.parchmentmc.org/")
-
+    mavenLocal()
     exclusiveContent {
         forRepository {
             maven {

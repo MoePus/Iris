@@ -12,6 +12,7 @@ val SODIUM_DEPENDENCY_FABRIC: Any by rootProject.extra
 val MOD_VERSION: String by rootProject.extra
 
 repositories {
+    mavenLocal()
     exclusiveContent {
         forRepository {
             maven {
