@@ -1,3 +1,4 @@
+import org.gradle.internal.extensions.core.extra
 
 plugins {
     id("java")
@@ -30,6 +31,11 @@ tasks.withType<JavaCompile> {
 
 tasks.jar {
     enabled = false
+}
+
+repositories {
+    mavenLocal()  // 允许从本地仓库加载
+    mavenCentral()  // 可选，保留其他远程仓库
 }
 
 subprojects {

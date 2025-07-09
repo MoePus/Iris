@@ -25,7 +25,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(CloudRenderer.class)
+@Mixin(value = CloudRenderer.class, remap = false)
 public abstract class MixinCloudRenderer {
 	@Unique
 	private static final int[] NORMALS = new int[]{

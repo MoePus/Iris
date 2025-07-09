@@ -6,8 +6,8 @@ plugins {
 }
 
 repositories {
-    maven("https://maven.parchmentmc.org/")
     mavenLocal()
+    maven("https://maven.parchmentmc.org/")
     exclusiveContent {
         forRepository {
             maven {
@@ -59,7 +59,7 @@ dependencies {
 
     modCompileOnly("net.fabricmc.fabric-api:fabric-renderer-api-v1:3.2.9+1172e897d7")
 
-    modImplementation(SODIUM_DEPENDENCY_FABRIC) {
+    implementation(SODIUM_DEPENDENCY_FABRIC) {
         isChanging = true
     }
     modCompileOnly("org.antlr:antlr4-runtime:4.13.1")

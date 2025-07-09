@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
-@Mixin(TextureManager.class)
+@Mixin(value = TextureManager.class, remap = false)
 public class MixinTextureManager {
 	@SuppressWarnings("UnresolvedMixinReference")
 	@Inject(method = {

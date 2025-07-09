@@ -2,10 +2,14 @@ package net.irisshaders.iris.compat.sodium.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
+import net.caffeinemc.mods.sodium.client.SodiumClientMod;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
+import net.caffeinemc.mods.sodium.client.render.chunk.TaskQueueType;
 import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.SortedRenderLists;
+import net.caffeinemc.mods.sodium.client.render.chunk.lists.TreeSectionCollector;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.VisibleChunkCollectorAsync;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegionManager;
 import net.caffeinemc.mods.sodium.client.render.chunk.tree.RemovableMultiForest;
@@ -24,13 +28,13 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(RenderSectionManager.class)
+@Mixin(value = RenderSectionManager.class, remap = false)
 public abstract class MixinRenderSectionManagerShadow {
 	@Shadow(remap = false)
 	private @NotNull SortedRenderLists renderLists;
 
 	@Shadow(remap = false)
-	private boolean needsRenderListUpdate;
+	private boolean needsGraphUpdate;
 
 	@Shadow
 	@Final
@@ -47,19 +51,14 @@ public abstract class MixinRenderSectionManagerShadow {
 	@Unique
 	private boolean renderListStateIsShadow = false;
 
-	@WrapOperation(method = "notifyChangedCamera", at = @At(value = "FIELD", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;cameraChanged:Z"))
-	private void notifyChangedCamera(RenderSectionManager instance, boolean value, Operation<Void> original) {
-		if (!ShadowRenderingState.areShadowsCurrentlyBeingRendered()) {
-			original.call(instance, value);
-			return;
-		}
-
+	@Inject(method = "needsUpdate", at = @At(value = "HEAD"))
+	private void notifyChangedCamera(CallbackInfoReturnable<Boolean> cir) {
 		this.shadowNeedsRenderListUpdate = true;
 	}
 
-	@Inject(method = "updateRenderLists", at = @At(target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/occlusion/AsyncCameraTimingControl;getShouldRenderSync(Lnet/minecraft/client/Camera;)Z", value = "INVOKE"))
-	private void updateRenderLists(Camera camera, Viewport viewport, boolean spectator, boolean updateImmediately, CallbackInfo ci) {
-		this.shadowNeedsRenderListUpdate |= this.needsRenderListUpdate;
+	@Inject(method = "update", at = @At(target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;createTerrainRenderList(Lnet/minecraft/client/Camera;Lnet/caffeinemc/mods/sodium/client/render/viewport/Viewport;IZ)Z", value = "INVOKE"))
+	private void updateRenderLists(Camera camera, Viewport viewport, boolean spectator, CallbackInfo ci) {
+		this.shadowNeedsRenderListUpdate |= this.needsGraphUpdate;
 	}
 
 	@Shadow(remap = false)
@@ -73,19 +72,25 @@ public abstract class MixinRenderSectionManagerShadow {
 	private RemovableMultiForest renderableSectionTree;
 
 	@Shadow
-	protected abstract float getSearchDistance();
+	@Final
+	private Long2ReferenceMap<RenderSection> sectionByPosition;
 
-	@Inject(method = "updateRenderLists", at = @At("HEAD"), cancellable = true)
-	private void updateShadowRenderLists(Camera camera, Viewport viewport, boolean spectator, boolean updateImmediately, CallbackInfo ci) {
+	@Shadow
+	protected abstract float getRenderDistance();
+
+	@Inject(method = "createTerrainRenderList", at = @At("HEAD"), cancellable = true)
+	private void updateShadowRenderLists(Camera camera, Viewport viewport, int frame, boolean spectator, CallbackInfoReturnable<Boolean> ci) {
 		if (!ShadowRenderingState.areShadowsCurrentlyBeingRendered()) {
 			if (this.renderListStateIsShadow) {
 				for (var region : this.regions.getLoadedRegions()) {
-					((ShadowRenderRegion) region).swapToRegularRenderList();
+					region.swapToRegularRenderList();
 				}
 				this.renderListStateIsShadow = false;
 			}
 			return;
 		}
+
+		TaskQueueType importantRebuildQueueType = SodiumClientMod.options().performance.chunkBuildDeferMode.getImportantRebuildQueueType();
 
 		if (this.shadowNeedsRenderListUpdate) {
 			if (!this.renderListStateIsShadow) {
@@ -95,14 +100,14 @@ public abstract class MixinRenderSectionManagerShadow {
 				this.renderListStateIsShadow = true;
 			}
 
-			var visibleCollector = new VisibleChunkCollectorAsync(this.regions, -this.frame);
+			var visitor = new TreeSectionCollector(frame, importantRebuildQueueType, this.sectionByPosition);
 			this.renderableSectionTree.prepareForTraversal();
-			this.renderableSectionTree.traverse(visibleCollector, viewport, this.getSearchDistance());
-			this.shadowRenderLists = visibleCollector.createRenderLists(viewport);
-		}
+			this.renderableSectionTree.traverse(visitor, viewport, this.getRenderDistance());
 
-		this.shadowNeedsRenderListUpdate = false;
-		ci.cancel();
+			this.shadowRenderLists = visitor.createRenderLists(viewport);
+			this.shadowNeedsRenderListUpdate = false;
+			ci.setReturnValue(visitor.needsRevisitForPendingUpdates());
+		}
 	}
 
 	@Inject(method = "updateSectionInfo", at = @At("HEAD"))
@@ -124,14 +129,18 @@ public abstract class MixinRenderSectionManagerShadow {
 		return ShadowRenderingState.areShadowsCurrentlyBeingRendered() ? this.shadowRenderLists : this.renderLists;
 	}
 
-	@Inject(method = "getChunksDebugString", at = @At("HEAD"), cancellable = true)
-	private void getShadowChunksDebugString(CallbackInfoReturnable<String> cir) {
+	@Inject(method = "getVisibleChunkCount", at = @At("HEAD"), cancellable = true)
+	private void iris$useShadowList(CallbackInfoReturnable<Integer> cir) {
 		if (ShadowRenderingState.areShadowsCurrentlyBeingRendered()) {
-			var renderLists = this.renderLists;
-			this.renderLists = this.shadowRenderLists;
-			cir.setReturnValue(String.format("C: %d/%d", this.getVisibleChunkCount(), this.getTotalSections()));
-			this.renderLists = renderLists;
-			cir.cancel();
+			var sections = 0;
+			var iterator = this.shadowRenderLists.iterator();
+
+			while (iterator.hasNext()) {
+				var renderList = iterator.next();
+				sections += renderList.getSectionsWithGeometryCount();
+			}
+
+			cir.setReturnValue(sections);
 		}
 	}
 }

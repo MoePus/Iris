@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(AbstractBlockRenderContext.class)
+@Mixin(value = AbstractBlockRenderContext.class, remap = false)
 public class MixinAbstractBlockRenderContext {
 	@Shadow
 	protected BlockPos pos;
