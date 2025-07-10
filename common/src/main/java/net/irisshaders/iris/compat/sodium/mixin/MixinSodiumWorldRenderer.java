@@ -22,6 +22,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.SortedSet;
@@ -62,18 +63,33 @@ public class MixinSodiumWorldRenderer {
 		}
 	}
 
-	@Inject(method = "setupTerrain", at = @At("HEAD"), cancellable = true)
-	private void setupShadowTerrain(Camera camera, Viewport viewport, boolean spectator, boolean updateChunksImmediately, CallbackInfo ci) {
+	@Redirect(method = "setupTerrain", remap = false,
+		at = @At(value = "INVOKE",
+			target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;needsUpdate()Z", ordinal = 0,
+			remap = false))
+	private boolean iris$forceChunkGraphRebuildInShadowPass(RenderSectionManager instance) {
 		if (ShadowRenderingState.areShadowsCurrentlyBeingRendered()) {
 			float sunAngle = Minecraft.getInstance().level.getSunAngle(CapturedRenderingState.INSTANCE.getTickDelta());
-			if (this.lastSunAngle != sunAngle) {
-				this.lastSunAngle = sunAngle;
-				this.renderSectionManager.notifyChangedCamera();
+			if (lastSunAngle != sunAngle) {
+				lastSunAngle = sunAngle;
+				return true;
 			}
+		}
 
-			this.renderSectionManager.updateRenderLists(camera, viewport, spectator, updateChunksImmediately);
+		return instance.needsUpdate();
+	}
 
-			ci.cancel();
+	@Redirect(method = "setupTerrain", remap = false,
+		at = @At(value = "INVOKE",
+			target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSectionManager;needsUpdate()Z", ordinal = 1,
+			remap = false))
+	private boolean iris$forceEndGraphRebuild(RenderSectionManager instance) {
+		if (ShadowRenderingState.areShadowsCurrentlyBeingRendered()) {
+			// TODO: Detect when the sun/moon isn't moving
+			return false;
+		} else {
+			return instance.needsUpdate();
 		}
 	}
+
 }
