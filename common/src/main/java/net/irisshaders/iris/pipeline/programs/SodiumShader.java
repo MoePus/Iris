@@ -43,7 +43,7 @@ public class SodiumShader implements ChunkShaderInterface {
 	private final GlUniformMatrix4f uniformProjectionMatrixInv;
 	private final GlUniformMatrix3f uniformNormalMatrix;
 	private final GlUniformFloat3v uniformRegionOffset;
-	private final GlUniformFloat2v uniformTexCoordShrink;
+	//private final GlUniformFloat2v uniformTexCoordShrink;
 	private final ProgramImages images;
 	private final ProgramSamplers samplers;
 	private final ProgramUniforms uniforms;
@@ -64,7 +64,7 @@ public class SodiumShader implements ChunkShaderInterface {
 		this.uniformProjectionMatrix = context.bindUniformOptional("iris_ProjectionMatrix", GlUniformMatrix4f::new);
 		this.uniformProjectionMatrixInv = context.bindUniformOptional("iris_ProjectionMatrixInv", GlUniformMatrix4f::new);
 		this.uniformRegionOffset = context.bindUniformOptional("u_RegionOffset", GlUniformFloat3v::new);
-		this.uniformTexCoordShrink = context.bindUniformOptional("u_TexCoordShrink", GlUniformFloat2v::new);
+		//this.uniformTexCoordShrink = context.bindUniformOptional("u_TexCoordShrink", GlUniformFloat2v::new);
 
 		this.alphaTest = alphaTest;
 		this.containsTessellation = containsTessellation;
@@ -149,22 +149,6 @@ public class SodiumShader implements ChunkShaderInterface {
 		updateUniforms();
 		images.update();
 		bindTextures();
-
-		var textureAtlas = (TextureAtlasAccessor) Minecraft.getInstance()
-			.getTextureManager()
-			.getTexture(TextureAtlas.LOCATION_BLOCKS);
-
-		if (this.uniformTexCoordShrink != null) {
-			// There is a limited amount of sub-texel precision when using hardware texture sampling. The mapped texture
-			// area must be "shrunk" by at least one sub-texel to avoid bleed between textures in the atlas. And since we
-			// offset texture coordinates in the vertex format by one texel, we also need to undo that here.
-			double subTexelPrecision = (1 << SUB_TEXEL_PRECISION_BITS);
-			double subTexelOffset = 1.0f / (1 << 15);
-			this.uniformTexCoordShrink.set(
-				(float) (subTexelOffset + ((1.0D / textureAtlas.getWidth()) / subTexelPrecision)),
-				(float) (subTexelOffset + ((1.0D / textureAtlas.getHeight()) / subTexelPrecision))
-			);
-		}
 
 		if (containsTessellation) {
 			ImmediateState.usingTessellation = true;
