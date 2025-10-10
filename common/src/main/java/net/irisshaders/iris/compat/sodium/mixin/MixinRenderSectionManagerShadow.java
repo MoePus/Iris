@@ -9,6 +9,7 @@ import net.caffeinemc.mods.sodium.client.render.chunk.data.BuiltSectionInfo;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.SortedRenderLists;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.TreeSectionCollector;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegionManager;
+import net.caffeinemc.mods.sodium.client.render.chunk.translucent_sorting.SortBehavior;
 import net.caffeinemc.mods.sodium.client.render.chunk.tree.RemovableMultiForest;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
 import net.irisshaders.iris.mixinterface.ShadowRenderRegion;
@@ -73,6 +74,10 @@ public abstract class MixinRenderSectionManagerShadow {
 	private Long2ReferenceMap<RenderSection> sectionByPosition;
 
 	@Shadow
+	@Final
+	private SortBehavior sortBehavior;
+
+	@Shadow
 	protected abstract float getRenderDistance();
 
 	@Inject(method = "createTerrainRenderList", at = @At("HEAD"), cancellable = true)
@@ -97,7 +102,8 @@ public abstract class MixinRenderSectionManagerShadow {
 				this.renderListStateIsShadow = true;
 			}
 
-			var visitor = new TreeSectionCollector(frame, importantRebuildQueueType, this.sectionByPosition);
+			var importantSortQueueType = this.sortBehavior.getDeferMode().getImportantRebuildQueueType();
+			var visitor = new TreeSectionCollector(frame, importantRebuildQueueType, importantSortQueueType, this.sectionByPosition);
 			this.renderableSectionTree.prepareForTraversal();
 			this.renderableSectionTree.traverse(visitor, viewport, this.getRenderDistance());
 
